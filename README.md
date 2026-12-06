@@ -1,17 +1,17 @@
 # Vendra Attribute API
 
-JSON:API services for the `misaf/vendra-attribute` domain module. Exposes attribute values through a Laravel JSON:API interface.
+Read-only API Platform resources for the `misaf/vendra-attribute` domain module.
 
 ## Features
 
-- Read-only JSON:API resource for `AttributeValue` models
+- Dedicated resources for active catalog attributes and options
 - Polymorphic attribute values exposed through a consistent API
 - Tenant-agnostic — works with or without a tenant provider
-- Conditionally integrated into `misaf/vendra-product-api` when both packages are installed (attribute values appear on product endpoints automatically)
+- Optional attribute-value relationships on product and product-category endpoints
 
 ## Requirements
 
-- PHP 8.3+
+- PHP 8.4+
 - Laravel 13
 - `misaf/vendra-attribute`
 - `misaf/vendra-api`
@@ -22,43 +22,50 @@ JSON:API services for the `misaf/vendra-attribute` domain module. Exposes attrib
 composer require misaf/vendra-attribute-api
 ```
 
-The service provider is auto-registered. The JSON:API server registers at `/v1`.
+The service provider registers the resources and provider automatically.
 
 ## Resources
 
+### `attributes` — read-only
+
+Fields: `id`, `name`, `description`, `unit`, `position`, `active`,
+`created_at`, and `updated_at`. Only active attributes are returned.
+
+Filters: `id`, `exclude` (by ID).
+
 ### `attribute-values` — read-only
 
-| Field          | Type   | Notes            |
-|----------------|--------|------------------|
-| `id`           | ID     |                  |
-| `attribute_id` | Number |                  |
-| `value`        | Str    |                  |
-| `position`     | Number | Read-only        |
-| `created_at`   | Carbon | Read-only        |
-| `updated_at`   | Carbon | Read-only        |
+Fields: `id`, `attribute_id`, `value`, and read-only `position`. Values whose
+attribute is inactive are not returned.
 
 Filters: `id`, `exclude` (by ID).
 
 ## Cross-module Integration
 
-When `misaf/vendra-product-api` detects this package, it conditionally registers `attributeValues` as a relationship on the `products` resource and serves `AttributeValueSchema` under the `vendra-product` server. No configuration required.
+When both API modules are installed, `misaf/vendra-product-api` obtains the
+catalog-option resource class through the provider-neutral Support contract.
+Product resources expose stable references without importing this package.
 
 ## API Routes
 
-- `GET /v1/attribute-values` — list attribute values
-- `GET /v1/attribute-values/{id}` — show a single attribute value
+- `GET /api/catalog/attributes`
+- `GET /api/catalog/attributes/{id}`
+- `GET /api/catalog/attribute-values`
+- `GET /api/catalog/attribute-values/{id}`
 
 ## Tenant Awareness
 
 Tenancy is inherited from `misaf/vendra-attribute` domain models, which derive tenant behavior from `misaf/vendra-support`. The API module stays tenant-agnostic and never references a concrete tenant provider.
 
-## Testing and Analysis
+## Testing
+
+Run the package checks from the project root:
 
 ```bash
-composer test
-composer analyse
+php artisan test --compact --testsuite=vendra-attribute-api
+composer stan
 ```
 
 ## License
 
-MIT.
+MIT. See [LICENSE](LICENSE).
